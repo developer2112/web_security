@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply min-h-screen;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-cyber-card border border-cyber-border rounded-xl p-5 shadow-glow;
+  }
+  .btn-primary {
+    @apply bg-cyber-accent text-cyber-bg font-semibold px-4 py-2 rounded-lg hover:opacity-90 transition;
+  }
+  .btn-secondary {
+    @apply border border-cyber-border text-gray-300 px-4 py-2 rounded-lg hover:bg-cyber-border/50 transition;
+  }
+  .input-field {
+    @apply w-full bg-cyber-bg border border-cyber-border rounded-lg px-4 py-2.5 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-cyber-accent focus:ring-1 focus:ring-cyber-accent;
+  }
+  .metric-card {
+    @apply card flex flex-col gap-1;
+  }
+  .risk-low { @apply text-green-400; }
+  .risk-medium { @apply text-yellow-400; }
+  .risk-high { @apply text-orange-400; }
+  .risk-critical { @apply text-red-400; }
+}
+
+/* Gauge animation */
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}

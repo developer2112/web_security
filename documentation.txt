@@ -1,0 +1,106 @@
+SecureVision — Attacker Management Documentation
+==============================================
+
+Purpose
+-------
+This document summarizes the attacker-management and alert blocking features added to SecureVision. It is intended for administrators and teachers to understand what changed, how to use the features, and how to verify them locally.
+
+Files Changed
+-------------
+- backend/src/models/BlockedIp.js (new model)
+- backend/src/models/AttackCounter.js (new model)
+- backend/src/services/autoBlockService.js (auto-block logic)
+- backend/src/routes/blocks.routes.js (block/unblock/list API)
+- backend/src/middleware/threatDetection.js (blocklist check + auto-block call)
+- backend/src/scripts/generate_attacker_doc.js (PDF generator)
+- frontend/src/pages/ManageAttackers.jsx (UI: list, block, unblock)
+- frontend/src/pages/Alerts.jsx (alert drawer + Block action)
+- frontend/src/components/Toasts.jsx (toast notifications)
+- frontend/src/__tests__/ManageAttackers.test.jsx (basic UI test)
+
+Overview of Behavior
+--------------------
+- Admins (roles: super_admin, security_admin) can block IPs via:
+  - Dashboard -> Alerts (detail drawer "Block")
+  - Dashboard -> Manage Attackers page (enter IP + reason)
+  - API: POST /api/security/blocks (protected to admin roles)
+  - Direct DB insert into collection `blockedips` (emergency)
+- The threat-detection middleware checks `blockedips` for each request. If a match is found (and not expired), the request receives HTTP 403 and an attack log/alert is recorded.
+- Auto-blocking: repeated high-severity attacks are counted per IP by `AttackCounter`. When threshold is reached, an automatic `BlockedIp` entry is created (manual flag = false).
+
+Key Collections
+---------------
+- blockedips — stores blocked IP entries: ip, reason, blockedBy, manual (bool), expiresAt, timestamps
+- attackcounters — per-IP counters used to trigger auto-blocks
+- alerts — generated alerts (visible in UI)
+- securitylogs — detailed logs of blocked or detected requests
+
+Default Auto-block Policy (configurable)
+---------------------------------------
+- Window: 15 minutes
+- Threshold: 3 high-severity hits in window
+- Block duration: 24 hours
+These defaults are defined in backend/src/services/autoBlockService.js and can be tuned there.
+
+How to Run (development)
+-------------------------
+1) Backend
+   - cd backend
+   - cp .env.example .env (edit MONGODB_URI if needed)
+   - npm install
+   - npm run seed
+   - npm run dev
+
+2) Frontend
+   - cd frontend
+   - npm install
+   - npm run dev
+
+3) Login
+   - Default seeded admin: admin@securevision.ai / Admin@123456
+
+Usage Examples
+--------------
+Login (get token with curl):
+  curl -s -X POST http://localhost:5000/api/auth/login -H 'Content-Type: application/json' -d '{"email":"admin@securevision.ai","password":"Admin@123456"}' | jq -r .accessToken
+
+Block IP (API):
+  TOKEN=<paste_token>
+  curl -X POST http://localhost:5000/api/security/blocks -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"ip":"1.2.3.4","reason":"manual block"}'
+
+Emergency DB insert (mongosh):
+  use securevision
+  db.blockedips.insertOne({ ip: '1.2.3.4', reason: 'manual', manual: true, expiresAt: new Date(Date.now()+24*60*60*1000), createdAt: new Date() })
+
+Verification
+------------
+- UI: Manage Attackers should show the blocked IP entry.
+- DB: db.blockedips.find({ ip: '1.2.3.4' }).pretty()
+- Logs/Alerts: blocked request attempts generate entries in `securitylogs` and `alerts`.
+- Behavior: requests from a blocked IP receive HTTP 403 (middleware enforces block).
+
+Developer Notes
+---------------
+- `app.set('trust proxy', 1)` is enabled in backend; ensure reverse proxies forward X-Forwarded-For so `req.ip` reflects client IP.
+- Block endpoints are RBAC-protected; admin accounts should have MFA enabled in production.
+- Confirm dialogs in UI currently use window.confirm for speed — consider replacing with a styled modal for consistency.
+
+Testing
+-------
+- Frontend: a basic vitest test is added for ManageAttackers. Install frontend dev deps and run `npm test` inside `frontend`.
+- Backend: add unit tests for `autoBlockService` and integration tests for middleware if deeper verification is required.
+
+Next Steps (recommendations)
+---------------------------
+1) Replace confirm() with a React modal component for consistent UX.
+2) Add audit trail entries (who blocked/unblocked) and show actor in Manage Attackers.
+3) Add server-side tests for auto-blocking logic and middleware.
+4) Optionally add an endpoint to bulk-import/export blocklists (CSV) and schedule automated cleanup of expired entries.
+
+Contact / Help
+--------------
+If you want me to generate a printable PDF inside the repo, run:
+  cd backend
+  npm run generate-doc
+
+Or tell me which additional docs or UI polish you want and I will implement them.

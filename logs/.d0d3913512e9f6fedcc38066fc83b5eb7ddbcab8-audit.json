@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 30
+    },
+    "auditLog": "C:\\Users\\hp\\Desktop\\web_sec\\logs\\.d0d3913512e9f6fedcc38066fc83b5eb7ddbcab8-audit.json",
+    "files": [
+        {
+            "date": 1780231092188,
+            "name": "C:\\Users\\hp\\Desktop\\web_sec\\logs\\audit-2026-05-31.log",
+            "hash": "64ac3a1ef4bb06049eaad57145bc5c8e3d1c6fd7ae0343edd54c45c32a270c63"
+        }
+    ],
+    "hashType": "sha256"
+}

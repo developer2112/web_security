@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.env
+*.log
+logs/*.log
+!logs/.gitkeep
+reports/*
+!reports/.gitkeep
+__pycache__/
+*.pyc
+.venv/
+venv/
+coverage/
+.DS_Store
+*.pem
+docker/ssl/
